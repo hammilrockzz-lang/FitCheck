@@ -24,6 +24,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0 6px 0 0;padding:0;vertical-
 @keyframes in{from{opacity:0;transform:translateX(30px)}}@keyframes drop{from{opacity:0;transform:translateY(-8px)}}
 #setup,#goal,#app{animation:in .35s ease-out}details[open]>*:not(summary){animation:drop .3s ease-out}body{overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){#setup,#goal,#app,details[open]>*{animation:none!important}}
+.t .ov{color:#e53935;display:block;text-align:right}
 </style></head><body>
 <section id="setup" hidden><h1>Set up your plan</h1><small>Your details stay on this phone. For adults 18 and over.</small>
 <label>Name<input id="pn"></label><label>Age<input id="pa" type="number"></label>
@@ -202,7 +203,7 @@ function el(tag,text){const e=document.createElement(tag);e.textContent=text;ret
 function draw(){
 const sum=L.map((_,i)=>log.reduce((s,f)=>s+f.v[i]*f.q,0));
 const old=[...document.querySelectorAll('#bars i')].map(e=>e.style.width);
-$('bars').innerHTML=L.map(([n,min,max,u,c],i)=>`<div class="t"><b>${n}</b><span>${Math.round(sum[i])} / ${min}–${max} ${u}</span></div><div class="bar"><i style="width:${Math.min(100,sum[i]/max*100)}%;background:${sum[i]>max?'#c62828':c}"></i><b style="left:${min/max*100}%"></b></div>`).join('');
+$('bars').innerHTML=L.map(([n,min,max,u,c],i)=>`<div class="t"><b>${n}</b><span>${Math.round(sum[i])} / ${min}–${max} ${u}${Math.round(sum[i])>max?` <strong class="ov">+${Math.round(sum[i])-max} ${u} over</strong>`:''}</span></div><div class="bar"><i style="width:${Math.min(100,sum[i]/max*100)}%;background:${sum[i]>max?'#c62828':c}"></i><b style="left:${min/max*100}%"></b></div>`).join('');
 const over=[],near=[],low=[];
 L.forEach(([n,min,max,u],i)=>{const v=Math.round(sum[i]);if(v>max)over.push(`${n} by ${v-max} ${u}`);else if(v>=max*.9)near.push(`${n}, ${max-v} ${u} left`);else if(v<min)low.push(`${n}, ${min-v} ${u} more`)});
 $('warn').replaceChildren(...[['over','Warning: over the limit. ',over],['near','Careful: close to the limit. ',near],['low','Still below the minimum: ',low]].filter(x=>x[2].length).map(([c,t,a])=>{const d=el('div',t+a.join('; '));d.className='w '+c;return d}));
@@ -210,7 +211,13 @@ document.querySelectorAll('#bars i').forEach((e,i)=>{const to=e.style.width;e.st
 const k=sum[0];
 const hit=good(sum.map(Math.round));if(hit&&was===false)party();was=hit;
 if(hit){const d=el('div',`🎉 Congrats${me?' '+me.n:''}! Every bar is past its minimum and within its limit.`);d.className='w ok';$('warn').append(d)}
-if(k>L[0][2]){const x=Math.round(k-L[0][2]),m=Math.min(45,Math.ceil(x/5/5)*5),d=el('div',`You are ${x} kcal over. Take an easy ${m}-minute walk (about ${m*5} kcal)${x>225?'. Don’t try to burn all of it':''}. Drink water, don’t skip tomorrow’s meals, and go back to your normal limit.`);d.className='w ok';$('warn').append(d)}say(k>L[0][2]?'Over your calorie limit. Just return to normal tomorrow.':Math.round(L[0][2]-k)+' kcal left before your maximum.');
+const tips=['Take an easy 15–30 minute walk. If still hungry, choose cucumber, salad or clear rasam.',
+'Skip extra meat, eggs or protein supplements for the rest of the day.',
+'Go easy on rice, roti, sweets and sugary drinks. A 10–15 minute walk after a meal helps blood sugar.',
+'Avoid fried food, ghee and extra oil for the rest of the day.',
+'Drink water and keep the next meal lighter on greens and pulses.'];
+const full=L.map((l,i)=>Math.round(sum[i])>=l[2]?l[0]+': '+tips[i]:'').filter(Boolean);
+if(full.length){const d=el('div','');d.className='w ok';d.append(el('b','What to do now'),...full.map(t=>el('p',t)),el('small','Don’t skip medicines or tomorrow’s meals. With diabetes, heart, kidney, BP or joint problems, ask a doctor before changing food or exercise. Stop walking if there is chest pain, breathlessness or dizziness.'));$('warn').append(d)}say(k>L[0][2]?'Over your calorie limit. Just return to normal tomorrow.':Math.round(L[0][2]-k)+' kcal left before your maximum.');
 $('log').replaceChildren(...log.map((f,j)=>{const li=el('li',`${f.q} × ${f.n}, ${Math.round(f.v[0]*f.q)} kcal`),b=el('button','Remove');b.onclick=()=>{log.splice(j,1);store();draw()};li.append(b);return li}));
 const count={};log.map(f=>f.n).concat(hist.flatMap(h=>h.f.map(x=>x.replace(/^.*? × /,'')))).forEach(n=>count[n]=(count[n]||0)+1);
 const usual=Object.keys(count).filter(n=>count[n]>=3&&foods().some(f=>f.n===n)).sort((a,b)=>count[b]-count[a]).slice(0,8);
